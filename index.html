@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Goal Tracker</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111b2e; --panel2:#0f172a;
+      --text:#e5e7eb; --muted:#9ca3af; --accent:#22c55e; --danger:#ef4444; --warn:#f59e0b;
+      --border:rgba(255,255,255,.10);
+      --radius:16px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(34,197,94,.18), transparent 50%),
+                  radial-gradient(900px 600px at 90% 20%, rgba(245,158,11,.12), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 90px}
+    header{
+      position:sticky;top:0;z-index:20;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(to bottom, rgba(11,18,32,.92), rgba(11,18,32,.60));
+      border-bottom:1px solid var(--border);
+    }
+    .headbar{max-width:1000px;margin:0 auto;padding:14px}
+    .title{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:40px;height:40px;border-radius:12px;
+      display:grid;place-items:center;
+      background: linear-gradient(135deg, rgba(34,197,94,.25), rgba(245,158,11,.18));
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size:18px;
+    }
+    h1{font-size:18px;margin:0}
+    .sub{color:var(--muted);font-size:12px;margin-top:2px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:860px){ .grid{grid-template-columns: 360px 1fr; align-items:start} }
+
+    .card{
+      background: rgba(17,27,46,.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card h2{
+      font-size:14px;margin:0;padding:12px 14px;
+      border-bottom:1px solid var(--border);
+      background: rgba(15,23,42,.60);
+    }
+    .card .body{padding:12px 14px}
+    .row{display:flex;gap:10px;align-items:center}
+    .row.wrap{flex-wrap:wrap}
+    label{font-size:12px;color:var(--muted);display:block;margin:8px 0 6px}
+    input,select,textarea{
+      width:100%;
+      background: rgba(15,23,42,.75);
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:10px 12px;border-radius:12px;
+      outline:none;
+    }
+    textarea{min-height:70px;resize:vertical}
+    .btn{
+      border:1px solid var(--border);
+      background: rgba(15,23,42,.75);
+      color:var(--text);
+      padding:10px 12px;border-radius:12px;
+      cursor:pointer;
+    }
+    .btn.primary{background: rgba(34,197,94,.20); border-color: rgba(34,197,94,.35)}
+    .btn.danger{background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.35)}
+    .btn.small{padding:7px 10px;border-radius:10px;font-size:12px}
+    .btn:active{transform:translateY(1px)}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:7px 10px;border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(15,23,42,.55);
+      font-size:12px;color:var(--muted);
+    }
+    .pill b{color:var(--text);font-weight:600}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .muted{color:var(--muted)}
+    .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .kpi .box{
+      border:1px solid var(--border);background: rgba(15,23,42,.55);
+      border-radius:14px;padding:10px;
+    }
+    .kpi .num{font-size:18px;font-weight:700}
+    .kpi .lbl{font-size:11px;color:var(--muted);margin-top:3px}
+
+    .list{display:grid;gap:10px}
+    .goal{
+      border:1px solid var(--border);
+      background: rgba(15,23,42,.55);
+      border-radius: 16px;
+      padding:12px;
+      display:grid;gap:10px;
+    }
+    .goal-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .goal-title{font-weight:700}
+    .tag{
+      font-size:11px;color:var(--muted);
+      border:1px solid var(--border);border-radius:999px;padding:4px 8px;
+      white-space:nowrap;
+    }
+    .bar{
+      height:10px;border-radius:999px;background: rgba(255,255,255,.08);
+      overflow:hidden;border:1px solid rgba(255,255,255,.10);
+    }
+    .bar > div{
+      height:100%;width:0%;
+      background: linear-gradient(90deg, rgba(34,197,94,.85), rgba(245,158,11,.85));
+    }
+    .goal-meta{display:flex;gap:8px;flex-wrap:wrap}
+    .goal-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .taskline{display:flex;gap:8px;align-items:center}
+    .taskline input[type="checkbox"]{width:auto;transform:scale(1.1)}
+    .taskline .t{flex:1}
+    .taskline .x{opacity:.8}
+    .divider{height:1px;background: var(--border);margin:10px 0}
+    .footerbar{
+      position:fixed;left:0;right:0;bottom:0;z-index:25;
+      background: rgba(11,18,32,.85);
+      backdrop-filter: blur(10px);
+      border-top:1px solid var(--border);
+    }
+    .footerbar .inner{max-width:1000px;margin:0 auto;padding:10px 14px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+    .toast{
+      position:fixed;left:50%;bottom:88px;transform:translateX(-50%);
+      background: rgba(17,27,46,.96); border:1px solid var(--border);
+      color:var(--text); padding:10px 12px;border-radius:12px;
+      box-shadow: var(--shadow); display:none; z-index:99;
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="headbar">
+    <div class="title">
+      <div class="logo">🎯</div>
+      <div>
+        <h1>Goal Tracker</h1>
+        <div class="sub">Offline. On-device. No account. No excuses.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- LEFT: ADD / CHECK-IN -->
+    <section class="card">
+      <h2>Add goal</h2>
+      <div class="body">
+        <div class="split">
+          <div>
+            <label>Category</label>
+            <select id="cat">
+              <option>Fitness</option>
+              <option>Studying</option>
+              <option>Money</option>
+              <option>Skincare</option>
+              <option>Habits</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label>Type</label>
+            <select id="type">
+              <option value="target">Target (number)</option>
+              <option value="habit">Habit (check-ins)</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Goal title</label>
+        <input id="title" placeholder="ex: Hit 130 lbs, Study 45 min/day, Save $500..." />
+
+        <div id="targetFields">
+          <div class="split">
+            <div>
+              <label>Start</label>
+              <input id="startVal" type="number" step="0.1" placeholder="ex: 138" />
+            </div>
+            <div>
+              <label>Target</label>
+              <input id="targetVal" type="number" step="0.1" placeholder="ex: 130" />
+            </div>
+          </div>
+          <div class="split">
+            <div>
+              <label>Unit</label>
+              <input id="unit" placeholder="lbs, pages, $, days..." />
+            </div>
+            <div>
+              <label>Deadline (optional)</label>
+              <input id="deadline" type="date" />
+            </div>
+          </div>
+        </div>
+
+        <div id="habitFields" style="display:none">
+          <div class="split">
+            <div>
+              <label>Frequency</label>
+              <select id="freq">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+            <div>
+              <label>Target check-ins</label>
+              <input id="habitTarget" type="number" step="1" value="5" />
+            </div>
+          </div>
+        </div>
+
+        <label>Why (so you don’t quit)</label>
+        <textarea id="why" placeholder="ex: I want to feel confident, pass my exam, stop stressing about money..."></textarea>
+
+        <label>Mini tasks (optional)</label>
+        <input id="taskInput" placeholder="Type task and hit Add Task" />
+        <div class="row wrap" style="margin-top:8px">
+          <button class="btn small" id="addTaskBtn">Add Task</button>
+          <span class="pill"><b id="taskCount">0</b> tasks queued</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn primary" id="addGoalBtn" style="width:100%">Add goal</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: DASHBOARD -->
+    <section class="card">
+      <h2>Dashboard</h2>
+      <div class="body">
+        <div class="kpi">
+          <div class="box">
+            <div class="num" id="kpiGoals">0</div>
+            <div class="lbl">Active goals</div>
+          </div>
+          <div class="box">
+            <div class="num" id="kpiStreak">0</div>
+            <div class="lbl">Today check-ins</div>
+          </div>
+          <div class="box">
+            <div class="num" id="kpiTasks">0</div>
+            <div class="lbl">Open tasks</div>
+          </div>
+        </div>
+
+        <div class="row wrap" style="margin-top:12px;justify-content:space-between">
+          <div class="row wrap">
+            <span class="pill">Today: <b id="todayTxt"></b></span>
+            <span class="pill">Saved locally ✅</span>
+          </div>
+          <div class="row wrap">
+            <button class="btn small" id="exportBtn">Export</button>
+            <button class="btn small" id="importBtn">Import</button>
+            <input id="importFile" type="file" accept="application/json" style="display:none" />
+          </div>
+        </div>
+
+        <label style="margin-top:12px">Filter</label>
+        <div class="split">
+          <select id="filterCat">
+            <option value="all">All categories</option>
+            <option>Fitness</option>
+            <option>Studying</option>
+            <option>Money</option>
+            <option>Skincare</option>
+            <option>Habits</option>
+            <option>Other</option>
+          </select>
+          <select id="filterStatus">
+            <option value="active">Active</option>
+            <option value="done">Completed</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="list" id="goalList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="footerbar">
+  <div class="inner">
+    <div class="muted" style="font-size:12px">Tip: check-in daily. Consistency beats motivation.</div>
+    <button class="btn small danger" id="wipeBtn">Wipe All Data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "goal_tracker_v1";
+  const state = {
+    goals: [],
+    queuedTasks: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"});
+  const todayISO = () => new Date().toISOString().slice(0,10);
+
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.style.display="none", 1800);
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        state.goals = parsed.goals || [];
+      }
+    }catch(e){
+      console.warn(e);
+    }
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({goals: state.goals}));
+  }
+
+  function uid(){
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+
+  function clamp(n,min,max){ return Math.max(min, Math.min(max, n)); }
+
+  function progressFor(goal){
+    if(goal.type === "habit"){
+      // progress = current period checkins / target
+      const t = goal.habitTarget || 5;
+      const c = (goal.checkins || []).filter(x => isInCurrentPeriod(goal, x.date)).length;
+      return clamp((c / t) * 100, 0, 100);
+    }
+    const start = Number(goal.startVal);
+    const target = Number(goal.targetVal);
+    const cur = Number(goal.currentVal ?? start);
+
+    if(!isFinite(start) || !isFinite(target)) return 0;
+    // If target < start (like weight loss), invert scale.
+    if(target === start) return 0;
+    const pct = ((cur - start) / (target - start)) * 100;
+    return clamp(pct, 0, 100);
+  }
+
+  function isInCurrentPeriod(goal, dateISO){
+    const d = new Date(dateISO + "T00:00:00");
+    const now = new Date();
+    if(goal.freq === "weekly"){
+      // same week (Mon-Sun)
+      const day = (now.getDay() + 6) % 7; // monday=0
+      const monday = new Date(now); monday.setDate(now.getDate() - day); monday.setHours(0,0,0,0);
+      const sunday = new Date(monday); sunday.setDate(monday.getDate() + 7);
+      return d >= monday && d < sunday;
+    }
+    // daily
+    return dateISO === todayISO();
+  }
+
+  function countTodayCheckins(){
+    const t = todayISO();
+    let c = 0;
+    for(const g of state.goals){
+      if((g.checkins||[]).some(x => x.date === t)) c++;
+    }
+    return c;
+  }
+
+  function openTasksCount(){
+    let c = 0;
+    for(const g of state.goals){
+      for(const t of (g.tasks||[])){
+        if(!t.done) c++;
+      }
+    }
+    return c;
+  }
+
+  function updateKPIs(){
+    const active = state.goals.filter(g => !g.completed).length;
+    $("kpiGoals").textContent = active;
+    $("kpiStreak").textContent = countTodayCheckins();
+    $("kpiTasks").textContent = openTasksCount();
+    $("todayTxt").textContent = fmtDate(new Date());
+  }
+
+  function render(){
+    updateKPIs();
+
+    const list = $("goalList");
+    list.innerHTML = "";
+
+    const filterCat = $("filterCat").value;
+    const filterStatus = $("filterStatus").value;
+
+    const goals = state.goals
+      .filter(g => (filterCat === "all" ? true : g.category === filterCat))
+      .filter(g => (filterStatus === "all" ? true : (filterStatus === "done" ? !!g.completed : !g.completed)))
+      .sort((a,b) => (a.completed === b.completed) ? (b.createdAt - a.createdAt) : (a.completed ? 1 : -1));
+
+    if(goals.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "No goals here. Add one on the left and stop procrastinating.";
+      list.appendChild(empty);
+      return;
+    }
+
+    for(const g of goals){
+      const el = document.createElement("div");
+      el.className = "goal";
+
+      const pct = Math.round(progressFor(g));
+      const unit = g.unit ? ` ${g.unit}` : "";
+
+      const top = document.createElement("div");
+      top.className = "goal-top";
+
+      const left = document.createElement("div");
+      left.innerHTML = `
+        <div class="goal-title">${escapeHtml(g.title)}</div>
+        <div class="goal-meta">
+          <span class="tag">${escapeHtml(g.category)}</span>
+          <span class="tag">${g.type === "habit" ? `Habit • ${escapeHtml(g.freq||"daily")}` : "Target"}</span>
+          ${g.deadline ? `<span class="tag">Due ${fmtDate(g.deadline)}</span>` : ""}
+          ${g.completed ? `<span class="tag" style="border-color: rgba(34,197,94,.35); color:#bbf7d0">Completed</span>` : ""}
+        </div>
+      `;
+
+      const right = document.createElement("div");
+      right.innerHTML = `<span class="pill"><b>${pct}%</b></span>`;
+
+      top.appendChild(left);
+      top.appendChild(right);
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.innerHTML = `<div style="width:${pct}%"></div>`;
+
+      const meta = document.createElement("div");
+      meta.className = "muted";
+      meta.style.fontSize = "12px";
+
+      if(g.type === "habit"){
+        const t = g.habitTarget || 5;
+        const c = (g.checkins || []).filter(x => isInCurrentPeriod(g, x.date)).length;
+        meta.textContent = `This ${g.freq === "weekly" ? "week" : "day"}: ${c}/${t} check-ins`;
+      } else {
+        const start = Number(g.startVal);
+        const target = Number(g.targetVal);
+        const cur = Number(g.currentVal ?? start);
+        meta.textContent = `Start: ${start}${unit} • Now: ${cur}${unit} • Target: ${target}${unit}`;
+      }
+
+      const why = document.createElement("div");
+      why.className = "muted";
+      why.style.fontSize = "12px";
+      why.textContent = g.why ? `Why: ${g.why}` : "";
+
+      const actions = document.createElement("div");
+      actions.className = "goal-actions";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.className = "btn small primary";
+      checkBtn.textContent = hasCheckinToday(g) ? "Checked-in ✅" : "Check-in today";
+      checkBtn.onclick = () => {
+        toggleCheckinToday(g.id);
+      };
+
+      actions.appendChild(checkBtn);
+
+      if(g.type === "target"){
+        const updateBtn = document.createElement("button");
+        updateBtn.className = "btn small";
+        updateBtn.textContent = "Update value";
+        updateBtn.onclick = () => {
+          const cur = prompt("Enter your current value:", String(g.currentVal ?? g.startVal));
+          if(cur === null) return;
+          const n = Number(cur);
+          if(!isFinite(n)) return toast("That wasn't a number.");
+          g.currentVal = n;
+          if(progressFor(g) >= 100) g.completed = true;
+          save(); render(); toast("Updated.");
+        };
+        actions.appendChild(updateBtn);
+      }
+
+      const taskBtn = document.createElement("button");
+      taskBtn.className = "btn small";
+      taskBtn.textContent = "Add task";
+      taskBtn.onclick = () => {
+        const t = prompt("Task:");
+        if(!t) return;
+        g.tasks = g.tasks || [];
+        g.tasks.push({id: uid(), text: t.trim(), done:false});
+        save(); render(); toast("Task added.");
+      };
+      actions.appendChild(taskBtn);
+
+      const doneBtn = document.createElement("button");
+      doneBtn.className = "btn small";
+      doneBtn.textContent = g.completed ? "Mark active" : "Mark done";
+      doneBtn.onclick = () => {
+        g.completed = !g.completed;
+        save(); render(); toast(g.completed ? "Done." : "Back to active.");
+      };
+      actions.appendChild(doneBtn);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn small danger";
+      delBtn.textContent = "Delete";
+      delBtn.onclick = () => {
+        if(!confirm("Delete this goal?")) return;
+        state.goals = state.goals.filter(x => x.id !== g.id);
+        save(); render(); toast("Deleted.");
+      };
+      actions.appendChild(delBtn);
+
+      const tasks = document.createElement("div");
+      const open = (g.tasks||[]).filter(t => !t.done).length;
+      const total = (g.tasks||[]).length;
+
+      if(total > 0){
+        tasks.innerHTML = `<div class="muted" style="font-size:12px;margin-top:2px">Tasks: ${open}/${total} open</div>`;
+        for(const t of (g.tasks||[])){
+          const line = document.createElement("div");
+          line.className = "taskline";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!t.done;
+          cb.onchange = () => {
+            t.done = cb.checked;
+            save(); render();
+          };
+          const txt = document.createElement("div");
+          txt.className = "t";
+          txt.style.textDecoration = t.done ? "line-through" : "none";
+          txt.style.opacity = t.done ? "0.7" : "1";
+          txt.textContent = t.text;
+
+          const x = document.createElement("button");
+          x.className = "btn small";
+          x.textContent = "✕";
+          x.onclick = () => {
+            g.tasks = (g.tasks||[]).filter(z => z.id !== t.id);
+            save(); render();
+          };
+
+          line.appendChild(cb);
+          line.appendChild(txt);
+          line.appendChild(x);
+          tasks.appendChild(line);
+        }
+      }
+
+      el.appendChild(top);
+      el.appendChild(bar);
+      el.appendChild(meta);
+      if(g.why) el.appendChild(why);
+      el.appendChild(actions);
+      if(total > 0) el.appendChild(tasks);
+
+      list.appendChild(el);
+    }
+  }
+
+  function escapeHtml(s){
+    return String(s || "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function hasCheckinToday(goal){
+    const t = todayISO();
+    return (goal.checkins||[]).some(x => x.date === t);
+  }
+
+  function toggleCheckinToday(goalId){
+    const g = state.goals.find(x => x.id === goalId);
+    if(!g) return;
+    g.checkins = g.checkins || [];
+    const t = todayISO();
+    const idx = g.checkins.findIndex(x => x.date === t);
+    if(idx >= 0){
+      g.checkins.splice(idx, 1);
+      save(); render(); toast("Check-in removed.");
+      return;
+    }
+    g.checkins.push({date: t, note:""});
+    // auto-complete habits if they hit target for current period
+    if(g.type === "habit"){
+      const count = g.checkins.filter(x => isInCurrentPeriod(g, x.date)).length;
+      if(count >= (g.habitTarget||5)) {
+        // Not marking completed automatically because habits are ongoing.
+      }
+    }
+    save(); render(); toast("Checked-in ✅");
+  }
+
+  function clearForm(){
+    $("title").value = "";
+    $("startVal").value = "";
+    $("targetVal").value = "";
+    $("unit").value = "";
+    $("deadline").value = "";
+    $("why").value = "";
+    $("taskInput").value = "";
+    state.queuedTasks = [];
+    $("taskCount").textContent = "0";
+  }
+
+  function addQueuedTask(){
+    const t = $("taskInput").value.trim();
+    if(!t) return;
+    state.queuedTasks.push({id: uid(), text: t, done:false});
+    $("taskInput").value = "";
+    $("taskCount").textContent = String(state.queuedTasks.length);
+    toast("Task queued.");
+  }
+
+  function addGoal(){
+    const category = $("cat").value;
+    const type = $("type").value;
+    const title = $("title").value.trim();
+    if(!title) return toast("Title required.");
+
+    const goal = {
+      id: uid(),
+      createdAt: Date.now(),
+      category,
+      type,
+      title,
+      why: $("why").value.trim(),
+      tasks: [...state.queuedTasks],
+      checkins: [],
+      completed: false
+    };
+
+    if(type === "habit"){
+      goal.freq = $("freq").value;
+      goal.habitTarget = Number($("habitTarget").value) || 5;
+    } else {
+      const startVal = Number($("startVal").value);
+      const targetVal = Number($("targetVal").value);
+      if(!isFinite(startVal) || !isFinite(targetVal)) return toast("Start + Target must be numbers.");
+      goal.startVal = startVal;
+      goal.targetVal = targetVal;
+      goal.currentVal = startVal;
+      goal.unit = $("unit").value.trim();
+      const dl = $("deadline").value;
+      goal.deadline = dl ? dl : "";
+    }
+
+    state.goals.unshift(goal);
+    save();
+    render();
+    clearForm();
+    toast("Goal added.");
+  }
+
+  function exportData(){
+    const data = JSON.stringify({goals: state.goals}, null, 2);
+    const blob = new Blob([data], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `goal-tracker-export-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Exported.");
+  }
+
+  function importData(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        if(!parsed.goals || !Array.isArray(parsed.goals)) throw new Error("Invalid file.");
+        state.goals = parsed.goals;
+        save(); render(); toast("Imported.");
+      }catch(e){
+        toast("Import failed.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function wire(){
+    $("type").addEventListener("change", () => {
+      const isHabit = $("type").value === "habit";
+      $("targetFields").style.display = isHabit ? "none" : "block";
+      $("habitFields").style.display = isHabit ? "block" : "none";
+    });
+
+    $("addTaskBtn").addEventListener("click", addQueuedTask);
+    $("taskInput").addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){ e.preventDefault(); addQueuedTask(); }
+    });
+
+    $("addGoalBtn").addEventListener("click", addGoal);
+
+    $("filterCat").addEventListener("change", render);
+    $("filterStatus").addEventListener("change", render);
+
+    $("exportBtn").addEventListener("click", exportData);
+    $("importBtn").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if(f) importData(f);
+      e.target.value = "";
+    });
+
+    $("wipeBtn").addEventListener("click", () => {
+      if(!confirm("This wipes EVERYTHING on this device. Continue?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state.goals = [];
+      render();
+      toast("Wiped.");
+    });
+  }
+
+  // Service Worker registration (offline cache)
+  async function setupSW(){
+    if(!("serviceWorker" in navigator)) return;
+    try{
+      await navigator.serviceWorker.register("./sw.js");
+    }catch(e){
+      console.warn("SW failed:", e);
+    }
+  }
+
+  load();
+  wire();
+  render();
+  setupSW();
+})();
+</script>
+</body>
+</html>
